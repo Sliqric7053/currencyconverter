@@ -1,0 +1,45 @@
+/* Shared visual primitives. Keep feature layouts local to each app. */
+.suite {
+  color-scheme: dark;
+  --suite-bg: #0b1020;
+  --suite-surface: #131b2e;
+  --suite-raised: #1a253c;
+  --suite-line: #34425c;
+  --suite-text: #f1f5ff;
+  --suite-muted: #bbc8de;
+  --suite-accent: #65e5cb;
+  --suite-radius: 1rem;
+  --suite-max: 70rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background: radial-gradient(ellipse at 68% 0%, #142238 0, transparent 38rem), var(--suite-bg);
+  color: var(--suite-text);
+  font: 400 1rem/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+.suite *, .suite *::before, .suite *::after { box-sizing: border-box; }
+.suite [hidden] { display: none !important; }
+.suite :focus-visible { outline: 3px solid var(--suite-accent); outline-offset: 3px; }
+.suite :is(h1,h2,h3) { line-height: 1.15; letter-spacing: -.025em; }
+.suite h1 { font-size: clamp(2.2rem, 8vw, 4.65rem); margin-block: .4em .25em; }
+.suite a { color: var(--suite-accent); text-underline-offset: .2em; }
+.suite-shell { width: min(var(--suite-max), 100% - 2rem); margin-inline: auto; padding-block: 1.25rem 3rem; }
+.suite-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .75rem; border-bottom: 1px solid var(--suite-line); }
+.suite-chip { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--suite-line); border-radius: 999px; padding: .25rem .75rem; color: var(--suite-muted); font-size: .82rem; }
+.suite-panel, .suite-ai { border: 1px solid var(--suite-line); border-radius: var(--suite-radius); background: var(--suite-surface); padding: clamp(1rem, 4vw, 1.6rem); min-width: 0; }
+.suite-ai { margin-block: 1rem; }
+.suite-ai summary { cursor: pointer; min-block-size: 44px; align-content: center; font-weight: 680; }
+.suite-status { color: var(--suite-muted); font-size: .925rem; }
+.suite-button, .suite input:not([type=checkbox],[type=radio]), .suite select, .suite textarea {
+  min-block-size: 44px; font: inherit; color: var(--suite-text); background: var(--suite-raised);
+  border: 1px solid var(--suite-line); border-radius: .65rem; padding: .55rem .8rem;
+}
+.suite-button { cursor: pointer; font-weight: 680; }
+.suite-button:hover:not(:disabled) { border-color: var(--suite-accent); }
+.suite-button:disabled { opacity: .58; cursor: not-allowed; }
+.suite-button--primary { color: #0b1020; background: var(--suite-accent); border-color: transparent; }
+.suite textarea { width: 100%; resize: vertical; }
+.suite :is(img,video,canvas) { max-inline-size: 100%; }
+@media (min-width: 48rem) { .suite-shell { width: min(var(--suite-max), 100% - 4rem); } }
+@media (prefers-reduced-motion: reduce) { .suite { scroll-behavior: auto; } }
