@@ -1,100 +1,70 @@
-const convertCurrency = (amount, fromCurrency, toCurrency) => {
-  // set default values
-  let value = document.getElementById("value").value,
-    conversion = document.getElementById("conversion"),
-    madeSelection = document.getElementById("selection"), // get the select
-    selection = madeSelection.options[madeSelection.selectedIndex].value, // get the selected option
-    ans = "USD_ZAR";
-  amount = value;
-  value = parseFloat(value);
+const pairs = {1:'AUD',2:'NZD',3:'CNY',4:'EUR',5:'ZAR',6:'GBP'};
+const amountInput = document.getElementById('value');
+const pairInput = document.getElementById('selection');
+const output = document.getElementById('conversion');
+const status = document.createElement('p');
+status.setAttribute('role','status');
+output.insertAdjacentElement('afterend',status);
+let latest = 0;
 
-  if (!isNaN(value)) {
-    switch (selection) {
-      case "6":
-        ans = "EUR_USD";
-        break;
-      case "5":
-        ans = "USD_ZAR";
-        break;
-      case "4":
-        ans = "USD_EUR";
-        break;
-      case "3":
-        ans = "USD_CNY";
-        break;
-      case "2":
-        ans = "USD_NZD";
-        break;
-      case "1":
-        ans = "USD_AUD";
-        break;
-      default:
-        ans = 1;
-        break;
-    }
-  }
-
-  let query = ans;
-  let url = `https://free.currencyconverterapi.com/api/v5/convert?q=${query}&compact=ultra`;
-  fetch(url, { mode: "cors" })
-    .then(data => {
-      return data.json();
-    })
-    .then(res => {
-      const convertedValue = `${Object.values(res)}`;
-      storeDB(res);
-      conversion.value = (Number(convertedValue) * Number(amount)).toFixed(2);
-    })
-    .catch(error => {
-      alert("there was an error: ", error);
-    });
-};
-//   https://free.currencyconverterapi.com/api/v5/convert?q=USD_ZAR&compact=ultra
-
-// Store response in the indexedDB
-function storeDB(data) {
-  let indexedDB =
-    self.indexedDB ||
-    self.mozIndexedDB ||
-    self.webkitIndexedDB ||
-    self.msIndexedDB;
-
-  let open = indexedDB.open("currency-db", 1);
-
-  open.onupgradeneeded = () => {
-    let db = open.result;
-    db.createObjectStore("currencyStore", { autoIncrement: true });
-  };
-
-  open.onsuccess = () => {
-    let db = open.result;
-    let tx = db.transaction("currencyStore", "readwrite");
-    let store = tx.objectStore("currencyStore");
-
-    store.put(data);
-
-    tx.oncomplete = () => {
-      db.close();
+function rateStore(currency, value) {
+  return new Promise((resolve,reject) => {
+    const open = indexedDB.open('currency-db',2);
+    open.onerror = () => reject(open.error);
+    open.onupgradeneeded = () => {
+      if (!open.result.objectStoreNames.contains('rates')) open.result.createObjectStore('rates');
     };
-  };
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('rates',value ? 'readwrite' : 'readonly');
+      const store = tx.objectStore('rates');
+      const request = value ? store.put(value,currency) : store.get(currency);
+      tx.oncomplete = () => { db.close(); resolve(request.result); };
+      tx.onabort = tx.onerror = () => { db.close(); reject(tx.error); };
+    };
+  });
 }
-
-// <!-- Register Service Worker -->
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker
-    .register("./sw.js")
-    .then(function(registration) {
-      registration.addEventListener("updatefound", function() {
-        var installingWorker = registration.installing;
-        console.log(
-          "A new service worker is being installed:",
-          installingWorker
-        );
-      });
-    })
-    .catch(function(error) {
-      console.log("Service worker registration failed:", error);
-    });
-} else {
-  console.log("Service workers are not supported.");
+function validRate(entry,currency) {
+  return entry && entry.base === 'USD' && entry.quote === currency &&
+    Number.isFinite(entry.rate) && entry.rate > 0 && /^\d{4}-\d{2}-\d{2}$/.test(entry.date);
+}
+async function convertCurrency() {
+  const id = ++latest;
+  const raw = amountInput.value.trim();
+  const amount = Number(raw);
+  const currency = pairs[pairInput.value];
+  output.value = '';
+  if (!raw || !Number.isFinite(amount) || amount < 0 || !currency) {
+    status.textContent = 'Enter a valid amount and select a currency pair.';
+    return;
+  }
+  status.textContent = 'Getting the latest available rate…';
+  let entry;
+  let cached = false;
+  try {
+    const response = await fetch('https://api.frankfurter.dev/v2/rates?base=USD&quotes=' + currency);
+    if (!response.ok) throw new Error('Rate unavailable');
+    const data = await response.json();
+    entry = Array.isArray(data) && data.find(row => validRate(row,currency));
+    if (!entry) throw new Error('Invalid rate');
+    rateStore(currency,entry).catch(() => {});
+  } catch {
+    cached = true;
+    try { entry = await rateStore(currency); } catch { entry = null; }
+  }
+  if (id !== latest) return;
+  if (!validRate(entry,currency)) {
+    status.textContent = 'No saved rate for this pair. Connect to the internet and try again.';
+    return;
+  }
+  const converted = amount * entry.rate;
+  if (!Number.isFinite(converted)) {
+    status.textContent = 'Amount is too large to convert.';
+    return;
+  }
+  output.value = converted.toFixed(2);
+  status.textContent = (cached ? 'Saved rate' : 'Rate') + ' dated ' + entry.date + ' · ' + currency;
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
