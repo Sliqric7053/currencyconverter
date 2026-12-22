@@ -1,7 +1,6 @@
 const aiInput = document.getElementById('ai-input');
 const aiApply = document.getElementById('ai-apply');
 const aiButton = 'Preview fields';
-const aiAction = 'preview fields';
 const aiSystem = 'Extract conversion fields only. Return exactly JSON object {"amount":number,"source":"USD","target":"AUD|NZD|CNY|EUR|ZAR|GBP"} with one valid target code, no markdown. Only accept explicitly US-dollar inputs and a supported destination. Amount must be nonnegative and no more than 1000000000. Do not guess missing values, invent a rate, or perform a calculation. Return {} if not supported or ambiguous.';
 let preview;
 function canRunAI() { return Boolean(aiInput.value.trim()); }
@@ -25,24 +24,34 @@ function handleAIOutput(value) {
   aiApply.hidden = false;
 }
 const ai = {
+  check: document.getElementById('ai-check'),
   run: document.getElementById('ai-run'),
   cancel: document.getElementById('ai-cancel'),
   readiness: document.getElementById('ai-readiness'),
   result: document.getElementById('ai-result')
 };
-let aiState = 'unavailable';
+const hasNativeAI = typeof globalThis.LanguageModel?.availability === 'function' &&
+    typeof globalThis.LanguageModel?.create === 'function';
+let aiState = 'unchecked';
+let checkingAI = false;
 let aiActive;
 function syncAI() {
-  ai.run.disabled = Boolean(aiActive) || !canRunAI() || !['available','downloadable'].includes(aiState);
+  ai.check.disabled = !hasNativeAI || checkingAI || Boolean(aiActive);
+  ai.run.disabled = checkingAI || Boolean(aiActive) || !canRunAI() || !['available','downloadable'].includes(aiState);
   ai.cancel.hidden = !aiActive;
-  ai.run.textContent = aiState === 'downloadable' ? 'Download model & ' + aiAction : aiButton;
+  ai.run.textContent = aiState === 'downloadable' ? 'Download & run' : aiButton;
 }
-async function refreshAI() {
+async function checkAI() {
+  if (!hasNativeAI || checkingAI || aiActive) return;
+  checkingAI = true;
+  ai.readiness.textContent = 'Checking local AI…';
+  syncAI();
   aiState = await LocalAI.availability({language:'en'});
+  checkingAI = false;
   ai.readiness.textContent = {
     available: 'On-device model ready. AI requests stay on this device.',
     downloadable: 'Setup requires an optional browser model download. Your input is not sent to an AI service.',
-    downloading: 'Browser setup is still in progress. Reopen this panel to check again.',
+    downloading: 'Browser setup is still in progress. Use Check local AI again to retry.',
     unavailable: 'On-device AI unavailable right now. The manual tool still works.'
   }[aiState];
   syncAI();
@@ -55,8 +64,10 @@ function cancelAI(message) {
   }
   syncAI();
 }
+ai.check.addEventListener('click',checkAI);
 ai.cancel.addEventListener('click',() => cancelAI('Cancelled.'));
 ai.run.addEventListener('click',async () => {
+  if (checkingAI || aiActive || !['available','downloadable'].includes(aiState)) return;
   const request = makeAIRequest();
   if (!request) return;
   const controller = new AbortController();
@@ -72,15 +83,17 @@ ai.run.addEventListener('click',async () => {
     });
     if (aiActive === controller) handleAIOutput(output);
   } catch {
-    if (aiActive === controller) ai.result.textContent = 'No suggestion available. Try again or use the manual tool.';
+    if (aiActive === controller) {
+      ai.result.textContent = 'No suggestion available. Check local AI again, or use the manual tool.';
+      aiState = 'unchecked';
+      ai.readiness.textContent = 'Local AI status needs a new check.';
+    }
   } finally {
-    if (aiActive === controller) { aiActive = undefined; refreshAI(); }
+    if (aiActive === controller) { aiActive = undefined; syncAI(); }
   }
 });
-document.querySelector('.suite-ai').addEventListener('toggle',event => {
-  if (event.currentTarget.open && !aiActive) refreshAI();
-});
-refreshAI();
+if (!hasNativeAI) ai.readiness.textContent = 'On-device AI unavailable right now. The manual tool still works.';
+syncAI();
 aiInput.addEventListener('input', () => {
   cancelAI('');
   ai.result.textContent = '';

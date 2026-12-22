@@ -52,7 +52,9 @@
     </div>
     <details class="suite-ai">
       <summary>On-device assistant <span class="suite-chip">Optional</span></summary>
-      <p class="suite-status" id="ai-readiness" role="status">Checking this browser…</p>
+      <p id="ai-readiness" class="suite-status" role="status">Not checked. The manual tool does not check or start the AI model.</p>
+      <p id="ai-check-note" class="suite-status">Checking may cause Chrome to prepare or download its local model.</p>
+      <button id="ai-check" type="button" class="suite-button" aria-describedby="ai-check-note">Check local AI</button>
       <p>Describe a USD conversion in English. The model previews the fields only. Frankfurter supplies the rate.</p>
       <label for="ai-input">Conversion request</label>
       <textarea id="ai-input" rows="2" maxlength="240" placeholder="Convert 25 US dollars to euros"></textarea>

@@ -25,3 +25,5 @@ This redesign targets the live `gh-pages` branch, not the separate historical `m
 The optional English assistant uses only the browser's built-in Prompt API. Its output is a checked field preview, never a quote or a math result. Apply is explicit, and the conversion runs only when requested. A supported browser can offer an explicitly initiated model download; there is no remote inference, telemetry, automatic setup, or synthetic fallback. Unsupported browsers retain the manual form.
 
 Run the adapter checks with `node --test local-ai.test.js`. They use test doubles, not an actual native model.
+
+Local AI readiness is checked only after you select **Check local AI**. Chrome may prepare or download a model during this check; creating a session and generating a suggestion require a separate button press.
