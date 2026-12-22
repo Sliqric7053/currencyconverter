@@ -2,9 +2,7 @@ const pairs = {1:'AUD',2:'NZD',3:'CNY',4:'EUR',5:'ZAR',6:'GBP'};
 const amountInput = document.getElementById('value');
 const pairInput = document.getElementById('selection');
 const output = document.getElementById('conversion');
-const status = document.createElement('p');
-status.setAttribute('role','status');
-output.insertAdjacentElement('afterend',status);
+const status = document.getElementById('rate-status');
 let latest = 0;
 
 function rateStore(currency, value) {
@@ -33,9 +31,9 @@ async function convertCurrency() {
   const raw = amountInput.value.trim();
   const amount = Number(raw);
   const currency = pairs[pairInput.value];
-  output.value = '';
-  if (!raw || !Number.isFinite(amount) || amount < 0 || !currency) {
-    status.textContent = 'Enter a valid amount and select a currency pair.';
+  output.value = '—';
+  if (!/^\d+(?:\.\d+)?$/.test(raw) || !Number.isFinite(amount) || amount < 0 || !currency) {
+    status.textContent = 'Use an ungrouped amount, e.g. 1000 or 1000.50, and select a currency.';
     return;
   }
   status.textContent = 'Getting the latest available rate…';
@@ -62,9 +60,20 @@ async function convertCurrency() {
     status.textContent = 'Amount is too large to convert.';
     return;
   }
-  output.value = converted.toFixed(2);
-  status.textContent = (cached ? 'Saved rate' : 'Rate') + ' dated ' + entry.date + ' · ' + currency;
+  output.value = new Intl.NumberFormat('en', {style:'currency',currency,currencyDisplay:'code',minimumFractionDigits:2,maximumFractionDigits:2}).format(converted);
+  status.textContent = (cached ? 'Saved rate' : 'Rate') + ' dated ' + entry.date + ' · 1 USD = ' + entry.rate + ' ' + currency + ' · Frankfurter';
 }
+function invalidateConversion() {
+  latest++;
+  output.value = '—';
+  status.textContent = 'Select Convert amount to use a dated rate.';
+}
+amountInput.addEventListener('input',invalidateConversion);
+pairInput.addEventListener('change',invalidateConversion);
+document.getElementById('convert-form').addEventListener('submit', event => {
+  event.preventDefault();
+  convertCurrency();
+});
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }

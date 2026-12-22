@@ -1,78 +1,73 @@
 <!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
-    <title>Currency Converter</title>
-    <link defer rel="stylesheet" href="main.css">
-    <!-- Disable tap highlight on IE -->
-    <meta name="msapplication-tap-highlight" content="no">
-
-    <!-- Web Application Manifest -->
-    <link rel="manifest" href="manifest.json">
-
-    <!-- Add to homescreen for Chrome on Android -->
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Currency Converter">
-    <link rel="icon" sizes="192x192" href="favicon.ico">
-
-    <!-- Add to homescreen for Safari on iOS -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
-    <meta name="apple-mobile-web-app-title" content="Currency Converter">
-    <link rel="apple-touch-icon" href="favicon.ico">
-
-    <!-- Tile icon for Win8 (144x144 + tile color)  -->
-    <meta name="msapplication-TileImage" content="favicon.ico">
-    <meta name="msapplication-TileColor" content="#0e9261">
-
-    <!-- Color the status bar on mobile devices -->
-    <meta name="theme-color" content="#0e9261">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Rate Desk · Currency Converter</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="suite.css">
+  <link rel="stylesheet" href="main.css">
+  <script defer src="local-ai.js"></script>
+  <script defer src="main.js"></script>
+  <script defer src="assistant.js"></script>
 </head>
-
-<body>
-    <div class="contain" align="center">
-        <div id="subcont">
-            <div id="head">
-                <h1>Currency Converter</h1>
-                <p>Enter an amount to convert</p>
-            </div>
-
-            <h2>Conversion amount..</h2>
-            <h2 id="result">
-                <a>Result</a>
-            </h2>
-            <label for="conversion"></label>
-            <input type="text" id="conversion">
-            <br>
-            <br>
-            <select name="converts" id="selection">
-                <option>Select Currency Pair</option>
-                <option value="1">USD to AUD</option>
-                <option value="2">USD to NZD</option>
-                <option value="3">USD to CNY</option>
-                <option value="4">USD to Euro</option>
-                <option value="5">USD to ZAR</option>
-                <option value="6">USD to GBP</option>
-            </select>
-            <br />
-            <br />
-            <label for="value"></label>
-            <input type="text" id="value" placeholder="Enter amount">
-            <br>
-            <br>
-            <input class="button" type="Button" onclick="convertCurrency()" value="Convert" style="margin: 8px;">
+<body class="suite rate">
+  <main class="suite-shell">
+    <header class="suite-header">
+      <span class="suite-brand"><span class="suite-mark" aria-hidden="true">↔</span> Rate Desk</span>
+      <span class="suite-chip">Currency utility</span>
+    </header>
+    <div class="intro">
+      <p class="eyebrow">01 / EXCHANGE</p>
+      <h1>Currency converter</h1>
+      <p>Convert US dollars using the latest available dated reference rate.</p>
+    </div>
+    <div class="desk">
+      <form class="suite-panel controls" id="convert-form">
+        <h2>Set up conversion</h2>
+        <div class="form-grid">
+          <label for="value">You send <span class="currency-badge">USD</span></label>
+          <input id="value" type="text" inputmode="decimal" aria-describedby="amount-format" autocomplete="off" placeholder="0.00" maxlength="24">
+          <small id="amount-format" class="suite-status">Use a decimal point and no separators, e.g. 1000.50.</small>
+          <label for="selection">Convert to</label>
+          <select id="selection" name="converts">
+            <option value="">Choose currency</option>
+            <option value="1">AUD · Australian dollar</option>
+            <option value="2">NZD · New Zealand dollar</option>
+            <option value="3">CNY · Chinese yuan</option>
+            <option value="4">EUR · Euro</option>
+            <option value="5">ZAR · South African rand</option>
+            <option value="6">GBP · British pound</option>
+          </select>
+          <button type="submit" class="suite-button suite-button--primary">Convert amount</button>
         </div>
+      </form>
+      <section class="suite-panel outcome" aria-labelledby="outcome-title">
+        <div><p class="eyebrow">REFERENCE VALUE</p><h2 id="outcome-title">Conversion result</h2></div>
+        <output id="conversion" for="value selection" aria-live="polite">—</output>
+        <p id="rate-status" class="suite-status" role="status">Enter an amount and select a currency to begin.</p>
+        <p class="fineprint">Indicative conversion only. Banks and transfer services may use different rates and fees.</p>
+      </section>
     </div>
-    <div class="splash" id="content">
-
-    </div>
-    <script defer src="./main.js"></script>
-    <noscript>
-        <p>
-            Sorry, JavaScript must be enabled to use this app
-        </p>
-    </noscript>
+    <details class="suite-ai">
+      <summary>On-device assistant <span class="suite-chip">Optional</span></summary>
+      <p id="ai-readiness" class="suite-status" role="status">Not checked. The manual tool does not check or start the AI model.</p>
+      <p id="ai-check-note" class="suite-status">Checking may cause Chrome to prepare or download its local model.</p>
+      <button id="ai-check" type="button" class="suite-button" aria-describedby="ai-check-note">Check local AI</button>
+      <p>Describe a USD conversion in English. The model previews the fields only. Frankfurter supplies the rate.</p>
+      <label for="ai-input">Conversion request</label>
+      <textarea id="ai-input" rows="2" maxlength="240" placeholder="Convert 25 US dollars to euros"></textarea>
+      <div class="actions">
+        <button id="ai-run" type="button" class="suite-button" disabled>Preview fields</button>
+        <button id="ai-cancel" type="button" class="suite-button" hidden>Cancel</button>
+      </div>
+      <p id="ai-result" class="suite-status" role="status"></p>
+      <button id="ai-apply" type="button" class="suite-button" hidden>Apply to converter</button>
+    </details>
+    <footer><a href="https://frankfurter.dev/">Rates by Frankfurter</a><span>Saved rates retain their original date.</span></footer>
+    <noscript>Enable JavaScript to convert currencies.</noscript>
+  </main>
 </body>
+</html>
