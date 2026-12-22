@@ -7,7 +7,12 @@ function canRunAI() { return Boolean(aiInput.value.trim()); }
 function makeAIRequest() {
   aiApply.hidden = true;
   preview = undefined;
-  return aiInput.value.trim();
+  const request = aiInput.value.trim();
+  if (/\d(?:,|\s)+\d/u.test(request)) {
+    ai.result.textContent = 'Use an ungrouped amount, e.g. 1000 or 1000.50, in your request.';
+    return '';
+  }
+  return request;
 }
 function handleAIOutput(value) {
   let parsed;

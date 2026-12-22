@@ -29,11 +29,11 @@ function validRate(entry,currency) {
 async function convertCurrency() {
   const id = ++latest;
   const raw = amountInput.value.trim();
-  const amount = Number(raw.replace(',', '.'));
+  const amount = Number(raw);
   const currency = pairs[pairInput.value];
   output.value = '—';
-  if (!/^\d+(?:[.,]\d+)?$/.test(raw) || !Number.isFinite(amount) || amount < 0 || !currency) {
-    status.textContent = 'Enter a valid amount and select a currency pair.';
+  if (!/^\d+(?:\.\d+)?$/.test(raw) || !Number.isFinite(amount) || amount < 0 || !currency) {
+    status.textContent = 'Use an ungrouped amount, e.g. 1000 or 1000.50, and select a currency.';
     return;
   }
   status.textContent = 'Getting the latest available rate…';

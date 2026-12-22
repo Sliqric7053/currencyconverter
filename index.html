@@ -29,7 +29,8 @@
         <h2>Set up conversion</h2>
         <div class="form-grid">
           <label for="value">You send <span class="currency-badge">USD</span></label>
-          <input id="value" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="24">
+          <input id="value" type="text" inputmode="decimal" aria-describedby="amount-format" autocomplete="off" placeholder="0.00" maxlength="24">
+          <small id="amount-format" class="suite-status">Use a decimal point and no separators, e.g. 1000.50.</small>
           <label for="selection">Convert to</label>
           <select id="selection" name="converts">
             <option value="">Choose currency</option>
