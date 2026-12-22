@@ -43,7 +43,7 @@ async function refreshAI() {
     available: 'On-device model ready. AI requests stay on this device.',
     downloadable: 'Setup requires an optional browser model download. Your input is not sent to an AI service.',
     downloading: 'Browser setup is still in progress. Reopen this panel to check again.',
-    unavailable: 'On-device AI is not available here. The manual tool still works.'
+    unavailable: 'On-device AI unavailable right now. The manual tool still works.'
   }[aiState];
   syncAI();
 }

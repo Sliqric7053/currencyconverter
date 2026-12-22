@@ -16,10 +16,18 @@
     };
   }
   async function availability({language = 'en'} = {}) {
+    let timer;
     try {
-      const state = await model()?.availability(options(language));
+      const api = model();
+      if (!api) return 'unavailable';
+      const pending = api.availability(options(language));
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => resolve('unavailable'), 6000);
+      });
+      const state = await Promise.race([pending, timeout]);
       return states.has(state) ? state : 'unavailable';
     } catch { return 'unavailable'; }
+    finally { if (timer !== undefined) clearTimeout(timer); }
   }
   function abortError() { return new DOMException('Local AI request cancelled.', 'AbortError'); }
   function safeDestroy(session) { try { session?.destroy(); } catch { /* Already released. */ } }

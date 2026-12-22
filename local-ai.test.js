@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(__dirname + '/local-ai.js', 'utf8');
-function adapter(LanguageModel, active = true) {
-  const box = {LanguageModel, DOMException, navigator: {userActivation: {isActive: active}}};
+function adapter(LanguageModel, active = true, timers = {setTimeout, clearTimeout}) {
+  const box = {...timers, LanguageModel, DOMException, navigator: {userActivation: {isActive: active}}};
   vm.runInNewContext(source, box);
   return box.LocalAI;
 }
@@ -84,4 +84,46 @@ test('cancel during prompt frees the session and drops any late result', async (
   await assert.rejects(result,isAbort);
   resolvePrompt('stale');
   assert.equal(destroyed,1);
+});
+
+function fakeScheduler() {
+  let callback, cleared = 0;
+  return {setTimeout(fn, delay) {
+    assert.equal(delay, 6000);
+    callback = fn;
+    return 17;
+  }, clearTimeout(id) {
+    assert.equal(id, 17);
+    cleared++;
+    callback = undefined;
+  }, expire() { callback(); }, get cleared() { return cleared; }};
+}
+test('hung model readiness settles after six seconds without activating setup', async () => {
+  const timers = fakeScheduler();
+  const api = {availability() {return new Promise(() => {});}, create() {assert.fail('preflight must not create');}};
+  const result = adapter(api, true, timers).availability();
+  timers.expire();
+  assert.equal(await result, 'unavailable');
+  assert.equal(timers.cleared, 1);
+});
+test('late native readiness and rejection cannot change timeout result', async () => {
+  for (const lateReject of [false, true]) {
+    const timers = fakeScheduler();
+    const native = Promise.withResolvers();
+    const api = {availability() {return native.promise;}, create() {assert.fail('unexpected create');}};
+    const result = adapter(api, true, timers).availability();
+    timers.expire();
+    assert.equal(await result, 'unavailable');
+    if (lateReject) native.reject(Error('late native error'));
+    else native.resolve('available');
+    await new Promise(setImmediate);
+    assert.equal(await result, 'unavailable');
+    assert.equal(timers.cleared, 1);
+  }
+});
+test('normal readiness clears deadline immediately', async () => {
+  const timers = fakeScheduler();
+  const api = {availability() {return Promise.resolve('available');}, create() {assert.fail('unexpected create');}};
+  assert.equal(await adapter(api, true, timers).availability(), 'available');
+  assert.equal(timers.cleared, 1);
 });
